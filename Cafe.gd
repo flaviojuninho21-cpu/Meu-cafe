@@ -99,8 +99,8 @@ func _draw():
 	for i in range(tables):
 		var p := Vector2(500+(i%4)*65,280+int(i/4)*75)
 		draw_circle(p,24,Color("#925e3d"))
-		draw_rect(Rect2(p+Vector2(-35,-10),12,20),Color("#bd8054"))
-		draw_rect(Rect2(p+Vector2(23,-10),12,20),Color("#bd8054"))
+		draw_rect(Rect2(p+Vector2(-35,-10),Vector2(12,20)),Color("#bd8054"))
+		draw_rect(Rect2(p+Vector2(23,-10),Vector2(12,20)),Color("#bd8054"))
 	# Balcoes e personagens provisórios desenhados em camadas.
 	for i in range(2):
 		var p := Vector2(690+i*52,235+i*24)
