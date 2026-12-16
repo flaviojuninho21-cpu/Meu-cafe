@@ -38,7 +38,7 @@ func _ready() -> void:
     var recipes_menu := OptionButton.new()
     for recipe in RECIPES:
         recipes_menu.add_item("%s | %d moedas" % [recipe["name"], recipe["cost"]])
-    recipes_menu.selected = selected
+    recipes_menu.select(selected)
     recipes_menu.item_selected.connect(func(i: int): selected = i; _save())
     column.add_child(recipes_menu)
     for i in range(3):
