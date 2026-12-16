@@ -5,6 +5,11 @@ var portions: int = 0
 var stoves: Array = [0,0,0]
 var recipes = [["Café",5,10,5],["Pão de queijo",10,20,8],["Bolo",20,35,12],["Sanduíche",30,45,16],["Sopa",45,60,20],["Pizza",60,80,30]]
 var selected: int = 0
+var satisfaction: int = 100
+var spoiled: int = 0
+var tables: int = 4
+var info: Label
+var stove_recipe: Array = [0,0,0]
 var hud: Label
 var stove_buttons: Array[Button] = []
 var customer_timer: float = 0
@@ -29,18 +34,35 @@ func _ready():
 		b.pressed.connect(_stove_pressed.bind(i))
 		ui.add_child(b)
 		stove_buttons.append(b)
+	info = Label.new()
+	info.position = Vector2(20,290)
+	ui.add_child(info)
+	var buy := Button.new()
+	buy.text = "Comprar mesa (250 moedas)"
+	buy.position = Vector2(20,350)
+	buy.pressed.connect(_buy_table)
+	ui.add_child(buy)
 	_refresh()
+func _buy_table():
+	if coins >= 250 and tables < 8:
+		coins -= 250
+		tables += 1
+		_save_game()
 func _stove_pressed(i: int):
 	var now := int(Time.get_unix_time_from_system())
 	if stoves[i] == 0:
 		var cost: int = recipes[selected][2]
 		if coins < cost: return
 		coins -= cost
+		stove_recipe[i] = selected
 		stoves[i] = now + int(recipes[selected][1])
 	elif stoves[i] <= now:
+		if now > stoves[i] + 120:
+			spoiled += 1
+		else:
+			portions += 5 + int(stove_recipe[i])
+			xp += int(recipes[stove_recipe[i]][3])
 		stoves[i] = 0
-		portions += 5
-		xp += 5
 	_save_game()
 	_refresh()
 func _process(delta: float):
@@ -52,13 +74,18 @@ func _process(delta: float):
 			portions -= 1
 			coins += 20
 			xp += 1
+			satisfaction = mini(100,satisfaction+2)
 			_save_game()
+		else:
+			satisfaction = maxi(0,satisfaction-1)
 	_refresh()
 func _refresh():
 	hud.text = "Meu Café   |   Moedas: %d   XP: %d   Porções: %d" % [coins,xp,portions]
 	var now := int(Time.get_unix_time_from_system())
 	for i in range(3):
 		stove_buttons[i].text = "Fogão %d: cozinhar" % (i+1) if stoves[i] == 0 else ("Recolher prato" if stoves[i] <= now else "Preparando: %ds" % (stoves[i]-now))
+	if is_instance_valid(info):
+		info.text = "Nível: %d | Satisfação: %d%%\nMesas: %d | Pratos perdidos: %d" % [1+int(xp/100),satisfaction,tables,spoiled]
 	queue_redraw()
 func _draw():
 	draw_rect(Rect2(0,0,960,540),Color("#293c45"))
@@ -69,8 +96,8 @@ func _draw():
 	for i in range(3):
 		draw_rect(Rect2(460+i*65,155+i*20,48,35),Color("#647784"))
 		draw_circle(Vector2(472+i*65,166+i*20),7,Color("#303030"))
-	for i in range(4):
-		var p := Vector2(540+(i%2)*100,280+int(i/2)*75)
+	for i in range(tables):
+		var p := Vector2(500+(i%4)*65,280+int(i/4)*75)
 		draw_circle(p,24,Color("#925e3d"))
 		draw_rect(Rect2(p+Vector2(-35,-10),12,20),Color("#bd8054"))
 		draw_rect(Rect2(p+Vector2(23,-10),12,20),Color("#bd8054"))
@@ -112,10 +139,20 @@ func _save_game():
 	c.set_value("cafe","xp",xp)
 	c.set_value("cafe","portions",portions)
 	c.set_value("cafe","stoves",stoves)
+	c.set_value("cafe","tables",tables)
+	c.set_value("cafe","spoiled",spoiled)
+	c.set_value("cafe","satisfaction",satisfaction)
+	c.set_value("cafe","stove_recipe",stove_recipe)
 	c.save("user://cafe.cfg")
 func _load_game():
 	var c := ConfigFile.new()
 	if c.load("user://cafe.cfg") == OK:
+		tables = clampi(int(c.get_value("cafe","tables",4)),4,8)
+		spoiled = int(c.get_value("cafe","spoiled",0))
+		satisfaction = int(c.get_value("cafe","satisfaction",100))
+		var sr = c.get_value("cafe","stove_recipe",[0,0,0])
+		if sr is Array and sr.size() == 3:
+			stove_recipe = sr
 		coins = int(c.get_value("cafe","coins",1000))
 		xp = int(c.get_value("cafe","xp",0))
 		portions = int(c.get_value("cafe","portions",0))
