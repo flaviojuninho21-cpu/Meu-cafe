@@ -36,9 +36,9 @@ jobs:
           import os
           p='export_presets.cfg'
           s=open(p).read()
-          s=s.replace('keystore/debug=""','keystore/debug="'+os.path.expanduser('~/.android/debug.keystore')+'"')
-          s=s.replace('keystore/debug_user=""','keystore/debug_user="androiddebugkey"')
-          s=s.replace('keystore/debug_password=""','keystore/debug_password="android"')
+          s=s.replace('package/signed=true', 'package/signed=false')
+          # Teste: usar assinatura debug padrao sem campos personalizados
+
           open(p,'w').write(s)
           PY
       - name: Importar projeto
