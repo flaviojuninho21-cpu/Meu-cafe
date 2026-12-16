@@ -63,6 +63,10 @@ func _ready() -> void:
     decorate.pressed.connect(_change_decor)
     column.add_child(decorate)
     _create_catalog(layer)
+    var preview_3d := Button.new()
+    preview_3d.text = "VER RESTAURANTE 3D"
+    preview_3d.pressed.connect(func(): _save(); get_tree().change_scene_to_file("res://Cafe3D.tscn"))
+    column.add_child(preview_3d)
     for i in range(4):
         var button := Button.new()
         button.custom_minimum_size = Vector2(280, 42)
