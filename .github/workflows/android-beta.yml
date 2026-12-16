@@ -30,6 +30,17 @@ jobs:
           mkdir -p "$HOME/.android" "$HOME/.config/godot"
           keytool -genkeypair -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           printf '[gd_resource type="EditorSettings" format=3]\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\nexport/android/debug_keystore = "%s"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' "$ANDROID_HOME" "$JAVA_HOME" "$HOME/.android/debug.keystore" > "$HOME/.config/godot/editor_settings-4.4.tres"
+      - name: Configurar assinatura do preset
+        run: |
+          python3 - <<'PY'
+          import os
+          p='export_presets.cfg'
+          s=open(p).read()
+          s=s.replace('keystore/debug=""','keystore/debug="'+os.path.expanduser('~/.android/debug.keystore')+'"')
+          s=s.replace('keystore/debug_user=""','keystore/debug_user="androiddebugkey"')
+          s=s.replace('keystore/debug_password=""','keystore/debug_password="android"')
+          open(p,'w').write(s)
+          PY
       - name: Importar projeto
         run: godot --headless --editor --path . --import --quit
       - name: Exportar APK
