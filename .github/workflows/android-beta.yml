@@ -55,6 +55,12 @@ jobs:
           cat "$HOME/.config/godot/editor_settings-4.4.tres"
           "$ANDROID_HOME/build-tools/35.0.0/aapt2" version
           ls "$ANDROID_HOME/platform-tools/adb"
+      - name: Diagnosticar exportacao com pacote PCK
+        if: always()
+        continue-on-error: true
+        run: |
+          godot --headless --path . --export-pack Android "$GITHUB_WORKSPACE/diagnostico.pck"
+          ls -lh "$GITHUB_WORKSPACE/diagnostico.pck"
       - name: Exportar APK
         run: |
           godot --headless --verbose --path . --export-debug Android "$GITHUB_WORKSPACE/Meu-Cafe-Beta.apk"
