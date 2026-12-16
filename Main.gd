@@ -6,13 +6,21 @@ const RECIPES := [
     {"name":"Café", "cost":10, "seconds":8, "reward":22, "xp":5},
     {"name":"Pão de queijo", "cost":20, "seconds":15, "reward":45, "xp":10},
     {"name":"Bolo", "cost":35, "seconds":25, "reward":75, "xp":16},
-    {"name":"Pizza", "cost":60, "seconds":40, "reward":130, "xp":25}
+    {"name":"Pizza", "cost":60, "seconds":40, "reward":130, "xp":25},
+    {"name":"Suco de laranja", "cost":12, "seconds":10, "reward":24, "xp":3},
+    {"name":"Suco de uva", "cost":16, "seconds":13, "reward":33, "xp":4},
+    {"name":"Suco de limão", "cost":22, "seconds":17, "reward":45, "xp":5},
+    {"name":"Suco de abacaxi", "cost":28, "seconds":21, "reward":60, "xp":6}
 ]
 var coins := 350
 var xp := 0
 var portions := 0
 var tables := 3
 var selected := 0
+var decor_style := 0
+var recipe_mastery := [0, 0, 0, 0, 0, 0, 0, 0]
+var recipes_menu: OptionButton
+var recipe_window: AcceptDialog
 var stove_end := [0, 0, 0]
 var stove_recipe := [0, 0, 0]
 var customer_clock := 0.0
@@ -35,12 +43,21 @@ func _ready() -> void:
     panel.add_child(column)
     hud = Label.new()
     column.add_child(hud)
-    var recipes_menu := OptionButton.new()
+    recipes_menu = OptionButton.new()
     for recipe in RECIPES:
         recipes_menu.add_item("%s | %d moedas" % [recipe["name"], recipe["cost"]])
     recipes_menu.select(selected)
     recipes_menu.item_selected.connect(func(i: int): selected = i; _save())
     column.add_child(recipes_menu)
+    var catalog := Button.new()
+    catalog.text = "CARDÁPIO  |  Receitas e sucos"
+    catalog.pressed.connect(_open_catalog)
+    column.add_child(catalog)
+    var decorate := Button.new()
+    decorate.text = "DECORAÇÃO  |  Trocar piso e mesas"
+    decorate.pressed.connect(_change_decor)
+    column.add_child(decorate)
+    _create_catalog(layer)
     for i in range(3):
         var button := Button.new()
         button.custom_minimum_size = Vector2(280, 42)
@@ -88,6 +105,7 @@ func _stove(index: int) -> void:
         stove_end[index] = 0
         portions += 5
         xp += int(recipe["xp"])
+        recipe_mastery[stove_recipe[index]] += 1
         coins += int(recipe["reward"]) / 5
         notice = "%s pronto! +5 porções" % recipe["name"]
     else:
@@ -105,6 +123,45 @@ func _buy_table() -> void:
         tables += 1
         notice = "Mesa nova comprada!"
         _save()
+    _refresh()
+
+func _change_decor() -> void:
+    decor_style = (decor_style + 1) % 2
+    notice = "Estilo: salão clássico" if decor_style == 0 else "Estilo: cafeteria de madeira"
+    _save()
+    _refresh()
+
+func _create_catalog(layer: CanvasLayer) -> void:
+    recipe_window = AcceptDialog.new()
+    recipe_window.title = "Meu Café - Cardápio"
+    recipe_window.size = Vector2i(650, 460)
+    layer.add_child(recipe_window)
+    var scroll := ScrollContainer.new()
+    scroll.custom_minimum_size = Vector2(610, 365)
+    recipe_window.add_child(scroll)
+    var layout := VBoxContainer.new()
+    layout.add_theme_constant_override("separation", 8)
+    scroll.add_child(layout)
+    var title := Label.new()
+    title.text = "RECEITAS  •  Básico  •  Bebidas  •  Especialidades"
+    layout.add_child(title)
+    for i in range(RECIPES.size()):
+        var recipe: Dictionary = RECIPES[i]
+        var button := Button.new()
+        button.custom_minimum_size = Vector2(560, 46)
+        button.text = "%s   |   %d moedas   |   +%d XP   |   %ds   |   Preparados: %d" % [recipe["name"], recipe["cost"], recipe["xp"], recipe["seconds"], recipe_mastery[i]]
+        button.pressed.connect(_choose_recipe.bind(i))
+        layout.add_child(button)
+
+func _open_catalog() -> void:
+    recipe_window.popup_centered(Vector2i(680, 490))
+
+func _choose_recipe(i: int) -> void:
+    selected = i
+    recipes_menu.select(i)
+    notice = "Receita selecionada: %s" % RECIPES[i]["name"]
+    recipe_window.hide()
+    _save()
     _refresh()
 
 func _refresh() -> void:
@@ -141,8 +198,8 @@ func _wood_table(p: Vector2) -> void:
     draw_ellipse_shadow(p + Vector2(0, 18))
     draw_rect(Rect2(p + Vector2(-6, 1), Vector2(12, 23)), Color("#865332"))
     draw_circle(p + Vector2(0, 2), 29, Color("#72472e"))
-    draw_circle(p + Vector2(0, -4), 29, Color("#c68a51"))
-    draw_arc(p + Vector2(0, -4), 23, 0, TAU, 32, Color("#f3ca8c"), 2)
+    draw_circle(p + Vector2(0, -4), 29, Color("#c68a51") if decor_style == 1 else Color("#8b1827"))
+    draw_arc(p + Vector2(0, -4), 23, 0, TAU, 32, Color("#f3ca8c") if decor_style == 1 else Color("#f4d3c6"), 2)
     draw_line(p + Vector2(-17, -11), p + Vector2(18, 3), Color("#a66d3e"), 2)
     for dx in [-39, 30]:
         draw_rect(Rect2(p + Vector2(dx, -8), Vector2(12, 26)), Color("#75462f"))
@@ -168,11 +225,11 @@ func _cooker(p: Vector2, index: int) -> void:
 
 func _draw() -> void:
     draw_rect(Rect2(-100, -100, 1200, 800), Color("#8bc7b0"))
-    draw_rect(Rect2(314, 44, 649, 454), Color("#aa6b49"))
+    draw_rect(Rect2(314, 44, 649, 454), Color("#4b704d") if decor_style == 0 else Color("#aa6b49"))
     for x in range(9):
         for y in range(9):
             var p := Vector2(638 + (x-y)*W/2, 72 + (x+y)*H/2)
-            var base := Color("#f9e8c8") if (x+y)%2==0 else Color("#e4bf91")
+            var base := (Color("#f8f8f4") if (x+y)%2==0 else Color("#e0e2df")) if decor_style == 0 else (Color("#c78c58") if (x+y)%2==0 else Color("#b67c4c"))
             _diamond(p, base)
             draw_line(p + Vector2(-W/2, 0), p + Vector2(0, H/2), Color("#cba57c"), 1)
             draw_line(p + Vector2(0, H/2), p + Vector2(W/2, 0), Color("#fff4d9"), 1)
@@ -191,13 +248,20 @@ func _draw() -> void:
     for i in range(3):
         _cooker(Vector2(660 + i*78, 177 + i*24), i)
     # Balcao de atendimento com vitrine e caixa.
-    draw_rect(Rect2(494, 225, 130, 59), Color("#7d4933"))
+    draw_rect(Rect2(494, 225, 130, 59), Color("#f2f1e9") if decor_style == 0 else Color("#7d4933"))
     for j in range(5):
         draw_line(Vector2(501 + j*25, 235), Vector2(501 + j*25, 281), Color("#9b6040"), 2)
-    draw_rect(Rect2(488, 214, 142, 18), Color("#e5b47b"))
+    draw_rect(Rect2(488, 214, 142, 18), Color("#972b38") if decor_style == 0 else Color("#e5b47b"))
     draw_line(Vector2(489, 216), Vector2(628, 216), Color("#fff0bc"), 3)
     draw_rect(Rect2(586, 192, 27, 23), Color("#dce8e3"))
     draw_rect(Rect2(590, 195, 19, 13), Color("#74b7a2"))
+    # Balcao buffet central com pratos coloridos.
+    draw_rect(Rect2(636, 263, 166, 26), Color("#dedede"))
+    draw_rect(Rect2(640, 253, 158, 14), Color("#333d42"))
+    for k in range(4):
+        var dish := Vector2(655 + k * 40, 254)
+        draw_circle(dish, 14, Color("#faf9ee"))
+        draw_circle(dish, 10, [Color("#df9b3b"), Color("#7ea657"), Color("#d46d44"), Color("#edc66c")][k])
     for i in range(tables):
         var p := Vector2(470 + (i%4)*103, 333 + int(i/4)*80)
         _wood_table(p)
@@ -214,7 +278,7 @@ func _draw() -> void:
 
 func _save() -> void:
     var c := ConfigFile.new()
-    for key in ["coins","xp","portions","tables","selected","stove_end","stove_recipe"]:
+    for key in ["coins","xp","portions","tables","selected","stove_end","stove_recipe","decor_style","recipe_mastery"]:
         c.set_value("game",key,get(key))
     c.save("user://meu_cafe.cfg")
 
@@ -227,6 +291,10 @@ func _load() -> void:
     portions = int(c.get_value("game","portions",0))
     tables = clampi(int(c.get_value("game","tables",3)),3,8)
     selected = clampi(int(c.get_value("game","selected",0)),0,RECIPES.size()-1)
+    decor_style = clampi(int(c.get_value("game","decor_style",0)),0,1)
+    var saved_mastery: Array = c.get_value("game","recipe_mastery",[0,0,0,0,0,0,0,0])
+    if saved_mastery.size() == RECIPES.size():
+        recipe_mastery = saved_mastery
     var ends: Array = c.get_value("game","stove_end",[0,0,0])
     var indexes: Array = c.get_value("game","stove_recipe",[0,0,0])
     if ends.size() == 3:
