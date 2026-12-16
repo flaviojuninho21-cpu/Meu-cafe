@@ -61,9 +61,17 @@ jobs:
         run: |
           godot --headless --path . --export-pack Android "$GITHUB_WORKSPACE/diagnostico.pck"
           ls -lh "$GITHUB_WORKSPACE/diagnostico.pck"
+      - name: Validar ambiente Android antes de exportar
+        run: |
+          test -f "$HOME/.local/share/godot/export_templates/4.4.1.stable/android_debug.apk"
+          test -f "$ANDROID_HOME/platforms/android-35/android.jar"
+          test -x "$ANDROID_HOME/build-tools/35.0.0/aapt2"
+          test -x "$JAVA_HOME/bin/java"
+          keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey
+          echo "Templates, SDK, Java e assinatura encontrados."
       - name: Exportar APK
         run: |
-          godot --headless --verbose --path . --export-debug Android "$GITHUB_WORKSPACE/Meu-Cafe-Beta.apk"
+          godot --headless --verbose --editor --path . --export-debug Android "$GITHUB_WORKSPACE/Meu-Cafe-Beta.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: Meu-Cafe-Beta-0-1
