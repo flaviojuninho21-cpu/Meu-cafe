@@ -36,9 +36,10 @@ jobs:
           import os
           p='export_presets.cfg'
           s=open(p).read()
-          s=s.replace('package/signed=true', 'package/signed=false')
-          # Teste: usar assinatura debug padrao sem campos personalizados
-
+          s=s.replace('package/signed=true', 'package/signed=true')
+          s=s.replace('keystore/debug=""', 'keystore/debug="'+os.path.expanduser('~/.android/debug.keystore')+'"')
+          s=s.replace('keystore/debug_user=""', 'keystore/debug_user="androiddebugkey"')
+          s=s.replace('keystore/debug_password=""', 'keystore/debug_password="android"')
           open(p,'w').write(s)
           PY
       - name: Importar projeto
@@ -72,6 +73,12 @@ jobs:
       - name: Exportar APK
         run: |
           godot --headless --verbose --editor --path . --export-debug Android "$GITHUB_WORKSPACE/Meu-Cafe-Beta.apk"
+      - name: Verificar assinatura e integridade do APK
+        run: |
+          APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          "$APKSIGNER" verify --verbose --print-certs "$GITHUB_WORKSPACE/Meu-Cafe-Beta.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$GITHUB_WORKSPACE/Meu-Cafe-Beta.apk" | head -20
+          ls -lh "$GITHUB_WORKSPACE/Meu-Cafe-Beta.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: Meu-Cafe-Beta-0-1
