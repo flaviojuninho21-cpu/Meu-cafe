@@ -137,36 +137,80 @@ func draw_ellipse_shadow(p: Vector2) -> void:
     draw_circle(Vector2.ZERO,15,Color(0.1,0.15,0.15,0.22))
     draw_set_transform(Vector2.ZERO)
 
+func _wood_table(p: Vector2) -> void:
+    draw_ellipse_shadow(p + Vector2(0, 18))
+    draw_rect(Rect2(p + Vector2(-6, 1), Vector2(12, 23)), Color("#865332"))
+    draw_circle(p + Vector2(0, 2), 29, Color("#72472e"))
+    draw_circle(p + Vector2(0, -4), 29, Color("#c68a51"))
+    draw_arc(p + Vector2(0, -4), 23, 0, TAU, 32, Color("#f3ca8c"), 2)
+    draw_line(p + Vector2(-17, -11), p + Vector2(18, 3), Color("#a66d3e"), 2)
+    for dx in [-39, 30]:
+        draw_rect(Rect2(p + Vector2(dx, -8), Vector2(12, 26)), Color("#75462f"))
+        draw_rect(Rect2(p + Vector2(dx - 3, -14), Vector2(18, 9)), Color("#dcab75"))
+
+func _cooker(p: Vector2, index: int) -> void:
+    draw_rect(Rect2(p + Vector2(-33, -17), Vector2(67, 44)), Color("#4d6875"))
+    draw_rect(Rect2(p + Vector2(-29, -33), Vector2(59, 28)), Color("#d8e0e2"))
+    draw_rect(Rect2(p + Vector2(-25, -29), Vector2(51, 19)), Color("#9eb4bc"))
+    for dx in [-15, 15]:
+        draw_circle(p + Vector2(dx, -20), 10, Color("#343a42"))
+        draw_circle(p + Vector2(dx, -20), 6, Color("#6e777c"))
+    draw_rect(Rect2(p + Vector2(-24, 0), Vector2(49, 18)), Color("#293f4a"))
+    draw_rect(Rect2(p + Vector2(-19, 4), Vector2(39, 10)), Color("#87a9b7"))
+    for dx in [-20, 0, 20]:
+        draw_circle(p + Vector2(dx, -3), 2.5, Color("#f4d8a2"))
+    if stove_end[index] > 0:
+        draw_circle(p + Vector2(0, -41), 13, Color("#6b3e2b"))
+        draw_circle(p + Vector2(0, -43), 10, Color("#f2b64e"))
+        for j in range(3):
+            var smoke := sin(animation_clock * 2.0 + float(j)) * 3.0
+            draw_circle(p + Vector2(-8 + j * 8 + smoke, -58 - j * 5), 5, Color(1, 1, 1, 0.35))
+
 func _draw() -> void:
-    draw_rect(Rect2(-100,-100,1200,800),Color("#80c9c2"))
-    draw_rect(Rect2(315,44,630,480),Color("#67a88d"))
+    draw_rect(Rect2(-100, -100, 1200, 800), Color("#8bc7b0"))
+    draw_rect(Rect2(314, 44, 649, 454), Color("#aa6b49"))
     for x in range(9):
         for y in range(9):
-            var p := Vector2(638+(x-y)*W/2,72+(x+y)*H/2)
-            _diamond(p,Color("#f8e8c8") if (x+y)%2==0 else Color("#e6d2ad"))
-    draw_line(Vector2(638,54),Vector2(962,216),Color("#b87e64"),10)
-    draw_line(Vector2(638,54),Vector2(314,216),Color("#b87e64"),10)
+            var p := Vector2(638 + (x-y)*W/2, 72 + (x+y)*H/2)
+            var base := Color("#f9e8c8") if (x+y)%2==0 else Color("#e4bf91")
+            _diamond(p, base)
+            draw_line(p + Vector2(-W/2, 0), p + Vector2(0, H/2), Color("#cba57c"), 1)
+            draw_line(p + Vector2(0, H/2), p + Vector2(W/2, 0), Color("#fff4d9"), 1)
+            if (x * 3 + y) % 5 == 0:
+                draw_circle(p + Vector2(0, 2), 1.5, Color("#d8b78e"))
+    draw_line(Vector2(638, 54), Vector2(962, 216), Color("#704c3b"), 13)
+    draw_line(Vector2(638, 54), Vector2(314, 216), Color("#704c3b"), 13)
+    draw_line(Vector2(638, 59), Vector2(956, 218), Color("#f5cb94"), 4)
+    draw_line(Vector2(638, 59), Vector2(320, 218), Color("#f5cb94"), 4)
+    # Decoracao de parede: quadros e plantas.
     for i in range(3):
-        var p := Vector2(665+i*73,176+i*24)
-        draw_rect(Rect2(p+Vector2(-30,-26),Vector2(62,44)),Color("#7a9da9"))
-        draw_rect(Rect2(p+Vector2(-26,-34),Vector2(54,15)),Color("#c9d7db"))
-        draw_circle(p+Vector2(-12,-26),8,Color("#414a53"))
-        draw_circle(p+Vector2(14,-26),8,Color("#414a53"))
-        if stove_end[i] > 0:
-            draw_circle(p+Vector2(0,-50-sin(animation_clock*3+i)*3),7,Color(1,1,1,0.5))
-    draw_rect(Rect2(504,225,110,52),Color("#a36a46"))
-    draw_rect(Rect2(498,215,122,17),Color("#e5ae6d"))
+        var frame := Vector2(514 + i * 92, 111 + i * 24)
+        draw_rect(Rect2(frame, Vector2(42, 35)), Color("#6e4933"))
+        draw_rect(Rect2(frame + Vector2(4, 4), Vector2(34, 27)), Color("#fff0ce"))
+        draw_circle(frame + Vector2(21, 17), 9, [Color("#e89c6a"), Color("#8fc2a5"), Color("#c8a3db")][i])
+    for i in range(3):
+        _cooker(Vector2(660 + i*78, 177 + i*24), i)
+    # Balcao de atendimento com vitrine e caixa.
+    draw_rect(Rect2(494, 225, 130, 59), Color("#7d4933"))
+    for j in range(5):
+        draw_line(Vector2(501 + j*25, 235), Vector2(501 + j*25, 281), Color("#9b6040"), 2)
+    draw_rect(Rect2(488, 214, 142, 18), Color("#e5b47b"))
+    draw_line(Vector2(489, 216), Vector2(628, 216), Color("#fff0bc"), 3)
+    draw_rect(Rect2(586, 192, 27, 23), Color("#dce8e3"))
+    draw_rect(Rect2(590, 195, 19, 13), Color("#74b7a2"))
     for i in range(tables):
-        var p := Vector2(470+(i%4)*103,333+(i/4)*80)
-        draw_ellipse_shadow(p+Vector2(0,15))
-        draw_circle(p,25,Color("#ad764e"))
-        draw_circle(p+Vector2(0,-5),25,Color("#dfad72"))
-        draw_rect(Rect2(p+Vector2(-36,-7),Vector2(12,24)),Color("#996748"))
-        draw_rect(Rect2(p+Vector2(24,-7),Vector2(12,24)),Color("#996748"))
+        var p := Vector2(470 + (i%4)*103, 333 + int(i/4)*80)
+        _wood_table(p)
         if i < 3:
-            _person(p+Vector2(42,14),[Color("#ed7785"),Color("#76a8e9"),Color("#c69be8")][i],animation_clock*2+i)
-    _person(Vector2(586+sin(animation_clock)*28,280),Color("#f8f8ef"),animation_clock*5)
-    draw_rect(Rect2(325,475,620,14),Color("#b58e67"))
+            _person(p + Vector2(42, 14), [Color("#ed7785"), Color("#76a8e9"), Color("#c69be8")][i], animation_clock*2+i)
+    _person(Vector2(586 + sin(animation_clock)*28, 280), Color("#f8f8ef"), animation_clock*5)
+    for i in range(3):
+        var plant := Vector2(365 + i*270, 447)
+        draw_rect(Rect2(plant + Vector2(-10, 0), Vector2(20, 24)), Color("#a65f45"))
+        draw_circle(plant + Vector2(0, -13), 18, Color("#397b52"))
+        draw_circle(plant + Vector2(-9, -18), 12, Color("#65ae6b"))
+        draw_circle(plant + Vector2(10, -19), 11, Color("#4d985d"))
+    draw_rect(Rect2(325, 475, 620, 14), Color("#b58e67"))
 
 func _save() -> void:
     var c := ConfigFile.new()
