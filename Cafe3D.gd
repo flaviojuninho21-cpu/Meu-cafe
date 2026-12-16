@@ -4,6 +4,7 @@ extends Node3D
 # para evitar downloads e manter a compatibilidade com Android.
 var clock := 0.0
 var visitors: Array[Node3D] = []
+var animated_food: Array[Node3D] = []
 
 func _ready() -> void:
     var camera := Camera3D.new()
@@ -46,12 +47,54 @@ func _ready() -> void:
     _block(Vector3(3.1, 1.12, -3.6), Vector3(4.9, 0.18, 1.45), Color("#9c2838"))
     for i in range(4):
         _block(Vector3(1.4 + i*1.1, 1.28, -3.6), Vector3(0.65, 0.18, 0.65), [Color("#e2a148"), Color("#7ba35d"), Color("#d76b45"), Color("#f0cf73")][i])
+    # Exposicao de alimentos com relevo e ingredientes.
+    for i in range(4):
+        var platter := Node3D.new()
+        add_child(platter)
+        platter.position = Vector3(1.4 + i*1.1, 1.36, -3.6)
+        _dish(platter, i)
+        animated_food.append(platter)
+    _hud()
     for i in range(5):
         var person := Node3D.new()
         add_child(person)
         person.position = Vector3(-4 + i*1.8, 0, 2.3)
         _person(person, [Color("#ef8595"), Color("#83b7ed"), Color("#b99ae9"), Color("#e2b65e"), Color("#86bd9b")][i])
         visitors.append(person)
+
+func _dish(parent: Node3D, kind: int) -> void:
+    _block(Vector3(0, 0, 0), Vector3(0.85, 0.08, 0.65), Color("#f5f2e7"), parent)
+    if kind == 0:
+        _ball(Vector3(0, 0.11, 0), 0.27, Color("#e6ad58"), parent)
+        for angle in [0.0, 1.5, 3.0, 4.5]:
+            _ball(Vector3(cos(angle)*0.16, 0.34, sin(angle)*0.16), 0.065, Color("#b64b39"), parent)
+    elif kind == 1:
+        for x in [-0.19, 0.0, 0.19]:
+            _block(Vector3(x, 0.13, 0), Vector3(0.13, 0.16, 0.4), Color("#f1b849"), parent)
+    elif kind == 2:
+        _block(Vector3(0, 0.11, 0), Vector3(0.5, 0.16, 0.4), Color("#b37a3c"), parent)
+        _block(Vector3(0, 0.23, 0), Vector3(0.54, 0.07, 0.44), Color("#d55b3c"), parent)
+        _block(Vector3(0, 0.29, 0), Vector3(0.52, 0.05, 0.42), Color("#eec16c"), parent)
+    else:
+        _ball(Vector3(0, 0.12, 0), 0.28, Color("#f5d39b"), parent)
+        for x in [-0.14, 0.0, 0.14]:
+            _ball(Vector3(x, 0.33, 0.02), 0.09, Color("#a6414b"), parent)
+
+func _hud() -> void:
+    var layer := CanvasLayer.new()
+    add_child(layer)
+    var panel := PanelContainer.new()
+    panel.position = Vector2(12, 12)
+    layer.add_child(panel)
+    var row := HBoxContainer.new()
+    panel.add_child(row)
+    var back := Button.new()
+    back.text = "← Voltar ao café"
+    back.pressed.connect(func(): get_tree().change_scene_to_file("res://Main.tscn"))
+    row.add_child(back)
+    var title := Label.new()
+    title.text = "  MEU CAFÉ 3D • Prévia dos modelos e alimentos"
+    row.add_child(title)
 
 func current_camera(camera: Camera3D) -> void:
     add_child(camera)
@@ -129,3 +172,5 @@ func _process(delta: float) -> void:
         visitor.position.x = -4.0 + float(i)*1.8 + sin(clock*0.7 + float(i))*0.3
         visitor.position.y = abs(sin(clock*3.0 + float(i))) * 0.045
         visitor.rotation.y = sin(clock*0.5 + float(i)) * 0.2
+    for i in range(animated_food.size()):
+        animated_food[i].position.y = 1.36 + sin(clock*1.4 + float(i))*0.015
