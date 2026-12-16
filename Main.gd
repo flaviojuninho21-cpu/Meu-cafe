@@ -10,7 +10,12 @@ const RECIPES := [
     {"name":"Suco de laranja", "cost":12, "seconds":10, "reward":24, "xp":3},
     {"name":"Suco de uva", "cost":16, "seconds":13, "reward":33, "xp":4},
     {"name":"Suco de limão", "cost":22, "seconds":17, "reward":45, "xp":5},
-    {"name":"Suco de abacaxi", "cost":28, "seconds":21, "reward":60, "xp":6}
+    {"name":"Suco de abacaxi", "cost":28, "seconds":21, "reward":60, "xp":6},
+    {"name":"Pizza de queijo", "cost":75, "seconds":48, "reward":170, "xp":30},
+    {"name":"Pizza de calabresa", "cost":95, "seconds":58, "reward":220, "xp":38},
+    {"name":"Hambúrguer", "cost":45, "seconds":32, "reward":105, "xp":18},
+    {"name":"Lasanha", "cost":85, "seconds":55, "reward":190, "xp":32},
+    {"name":"Batata frita", "cost":25, "seconds":18, "reward":60, "xp":9}
 ]
 var coins := 350
 var xp := 0
@@ -18,11 +23,11 @@ var portions := 0
 var tables := 3
 var selected := 0
 var decor_style := 0
-var recipe_mastery := [0, 0, 0, 0, 0, 0, 0, 0]
+var recipe_mastery := [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 var recipes_menu: OptionButton
 var recipe_window: AcceptDialog
-var stove_end := [0, 0, 0]
-var stove_recipe := [0, 0, 0]
+var stove_end := [0, 0, 0, 0]
+var stove_recipe := [0, 0, 0, 0]
 var customer_clock := 0.0
 var animation_clock := 0.0
 var notice := "Bem-vindo ao Meu Café!"
@@ -58,7 +63,7 @@ func _ready() -> void:
     decorate.pressed.connect(_change_decor)
     column.add_child(decorate)
     _create_catalog(layer)
-    for i in range(3):
+    for i in range(4):
         var button := Button.new()
         button.custom_minimum_size = Vector2(280, 42)
         button.pressed.connect(_stove.bind(i))
@@ -167,7 +172,7 @@ func _choose_recipe(i: int) -> void:
 func _refresh() -> void:
     hud.text = "MEU CAFÉ  |  Nível %d\nMoedas: %d   XP: %d   Pratos: %d\nMesas: %d" % [1 + xp / 100, coins, xp, portions, tables]
     var now := int(Time.get_unix_time_from_system())
-    for i in range(3):
+    for i in range(4):
         if stove_end[i] == 0:
             stove_buttons[i].text = "Fogão %d: preparar" % (i + 1)
         elif now >= stove_end[i]:
@@ -213,6 +218,11 @@ func _cooker(p: Vector2, index: int) -> void:
         draw_circle(p + Vector2(dx, -20), 10, Color("#343a42"))
         draw_circle(p + Vector2(dx, -20), 6, Color("#6e777c"))
     draw_rect(Rect2(p + Vector2(-24, 0), Vector2(49, 18)), Color("#293f4a"))
+    if index == 3:
+        draw_rect(Rect2(p + Vector2(-27, -41), Vector2(54, 10)), Color("#b75c3a"))
+        draw_circle(p + Vector2(0, -40), 9, Color("#e9c07d"))
+        for angle in [0.0, 2.1, 4.2]:
+            draw_circle(p + Vector2(cos(angle)*5, -40 + sin(angle)*5), 2, Color("#c94f39"))
     draw_rect(Rect2(p + Vector2(-19, 4), Vector2(39, 10)), Color("#87a9b7"))
     for dx in [-20, 0, 20]:
         draw_circle(p + Vector2(dx, -3), 2.5, Color("#f4d8a2"))
@@ -245,8 +255,8 @@ func _draw() -> void:
         draw_rect(Rect2(frame, Vector2(42, 35)), Color("#6e4933"))
         draw_rect(Rect2(frame + Vector2(4, 4), Vector2(34, 27)), Color("#fff0ce"))
         draw_circle(frame + Vector2(21, 17), 9, [Color("#e89c6a"), Color("#8fc2a5"), Color("#c8a3db")][i])
-    for i in range(3):
-        _cooker(Vector2(660 + i*78, 177 + i*24), i)
+    for i in range(4):
+        _cooker(Vector2(650 + i*69, 168 + i*23), i)
     # Balcao de atendimento com vitrine e caixa.
     draw_rect(Rect2(494, 225, 130, 59), Color("#f2f1e9") if decor_style == 0 else Color("#7d4933"))
     for j in range(5):
@@ -293,11 +303,11 @@ func _load() -> void:
     selected = clampi(int(c.get_value("game","selected",0)),0,RECIPES.size()-1)
     decor_style = clampi(int(c.get_value("game","decor_style",0)),0,1)
     var saved_mastery: Array = c.get_value("game","recipe_mastery",[0,0,0,0,0,0,0,0])
-    if saved_mastery.size() == RECIPES.size():
-        recipe_mastery = saved_mastery
+    for i in range(mini(saved_mastery.size(), RECIPES.size())):
+        recipe_mastery[i] = int(saved_mastery[i])
     var ends: Array = c.get_value("game","stove_end",[0,0,0])
     var indexes: Array = c.get_value("game","stove_recipe",[0,0,0])
-    if ends.size() == 3:
-        stove_end = ends
-    if indexes.size() == 3:
-        stove_recipe = indexes
+    for i in range(mini(ends.size(), stove_end.size())):
+        stove_end[i] = int(ends[i])
+    for i in range(mini(indexes.size(), stove_recipe.size())):
+        stove_recipe[i] = clampi(int(indexes[i]), 0, RECIPES.size()-1)
