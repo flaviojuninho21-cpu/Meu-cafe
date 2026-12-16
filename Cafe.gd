@@ -8,6 +8,7 @@ var selected: int = 0
 var hud: Label
 var stove_buttons: Array[Button] = []
 var customer_timer: float = 0
+var animation_time: float = 0
 func _ready():
 	_load_game()
 	var ui := CanvasLayer.new()
@@ -43,6 +44,7 @@ func _stove_pressed(i: int):
 	_save_game()
 	_refresh()
 func _process(delta: float):
+	animation_time += delta
 	customer_timer += delta
 	if customer_timer >= 3:
 		customer_timer = 0
@@ -72,6 +74,38 @@ func _draw():
 		draw_circle(p,24,Color("#925e3d"))
 		draw_rect(Rect2(p+Vector2(-35,-10),12,20),Color("#bd8054"))
 		draw_rect(Rect2(p+Vector2(23,-10),12,20),Color("#bd8054"))
+	# Balcoes e personagens provisórios desenhados em camadas.
+	for i in range(2):
+		var p := Vector2(690+i*52,235+i*24)
+		draw_rect(Rect2(p,Vector2(48,30)),Color("#a46d45"))
+		draw_rect(Rect2(p-Vector2(0,8),Vector2(48,12)),Color("#fff1d0"))
+		if portions > 0:
+			draw_circle(p+Vector2(24,-3),9,Color("#ffffff"))
+			draw_circle(p+Vector2(24,-3),5,Color("#e69a42"))
+	for i in range(3):
+		if stoves[i] > int(Time.get_unix_time_from_system()):
+			for j in range(3):
+				var t := fposmod(animation_time*0.7+j/3.0,1.0)
+				draw_circle(Vector2(472+i*65+sin(t*6.0)*5,150+i*20-t*30),4+t*4,Color(1,1,1,(1-t)*0.55))
+	var phase := fposmod(animation_time/8.0,1.0)
+	var waiter := Vector2(650,245).lerp(Vector2(610,365),1.0-abs(phase*2.0-1.0))
+	_draw_person(waiter,Color("#ffffff"),true)
+	for i in range(3):
+		var t := fposmod(animation_time/12.0+i/3.0,1.0)
+		var p := Vector2(420,320).lerp(Vector2(505+i*48,350+i*14),minf(t*3.0,1.0))
+		_draw_person(p,Color.from_hsv(i*0.28,0.65,0.8),t<0.33)
+func _draw_person(p: Vector2, shirt: Color, walking: bool):
+	var swing := sin(animation_time*12.0)*4.0 if walking else 0.0
+	draw_circle(p+Vector2(0,2),10,Color(0,0,0,0.18))
+	draw_line(p+Vector2(-4,-12),p+Vector2(-5+swing,0),Color("#39404d"),5,true)
+	draw_line(p+Vector2(4,-12),p+Vector2(5-swing,0),Color("#39404d"),5,true)
+	draw_rect(Rect2(p+Vector2(-8,-28),Vector2(16,18)),shirt)
+	draw_line(p+Vector2(-8,-24),p+Vector2(-12,-15+swing),Color("#e9b68e"),4,true)
+	draw_line(p+Vector2(8,-24),p+Vector2(12,-15-swing),Color("#e9b68e"),4,true)
+	draw_circle(p+Vector2(0,-35),10,Color("#e9b68e"))
+	draw_arc(p+Vector2(0,-35),9,PI,TAU,16,Color("#493125"),5,true)
+	draw_circle(p+Vector2(-3,-35),1.2,Color("#352b25"))
+	draw_circle(p+Vector2(3,-35),1.2,Color("#352b25"))
 func _save_game():
 	var c := ConfigFile.new()
 	c.set_value("cafe","coins",coins)
