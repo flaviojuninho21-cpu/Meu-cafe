@@ -41,6 +41,7 @@ func _ready() -> void:
             _table(Vector3(x, 0, z))
     for i in range(4):
         _stove(Vector3(-5.1 + i*1.45, 0, -4.4))
+    _pizza_oven(Vector3(5.2, 0, -1.2))
     _block(Vector3(3.1, 0.55, -3.6), Vector3(4.6, 1.1, 1.2), Color("#ece9df"))
     _block(Vector3(3.1, 1.12, -3.6), Vector3(4.9, 0.18, 1.45), Color("#9c2838"))
     for i in range(4):
@@ -96,12 +97,30 @@ func _stove(p: Vector3) -> void:
     for x in [-0.3, 0.3]:
         _block(p + Vector3(x, 1.23, 0), Vector3(0.35, 0.04, 0.35), Color("#252d35"))
 
+func _pizza_oven(p: Vector3) -> void:
+    _block(p + Vector3(0, 0.6, 0), Vector3(1.6, 1.2, 1.2), Color("#b9513b"))
+    _block(p + Vector3(0, 1.3, 0), Vector3(1.8, 0.22, 1.4), Color("#d89b69"))
+    _block(p + Vector3(0, 0.75, 0.62), Vector3(1.1, 0.52, 0.08), Color("#3b3030"))
+    _block(p + Vector3(0, 0.7, 0.68), Vector3(0.9, 0.3, 0.06), Color("#eeaa51"))
+    _ball(p + Vector3(0, 1.45, 0), 0.48, Color("#e8c17e"))
+    for angle in [0.0, 1.6, 3.1, 4.7]:
+        _ball(p + Vector3(cos(angle)*0.23, 1.84, sin(angle)*0.23), 0.075, Color("#bd4237"))
+
 func _person(parent: Node3D, shirt: Color) -> void:
-    _block(Vector3(0, 0.75, 0), Vector3(0.42, 0.7, 0.3), shirt, parent)
-    _ball(Vector3(0, 1.36, 0), 0.26, Color("#eebd92"), parent)
-    _ball(Vector3(0, 1.52, -0.04), 0.25, Color("#5a3c2d"), parent)
-    for x in [-0.13, 0.13]:
-        _block(Vector3(x, 0.24, 0), Vector3(0.12, 0.5, 0.15), Color("#454a63"), parent)
+    # Personagens originais com corpo, rosto, cabelo e roupas em relevo.
+    var skin := Color("#eebd92")
+    _block(Vector3(0, 0.85, 0), Vector3(0.52, 0.65, 0.36), shirt, parent)
+    _block(Vector3(0, 0.52, 0), Vector3(0.49, 0.17, 0.35), Color("#f3e9db"), parent)
+    _ball(Vector3(0, 1.42, 0), 0.27, skin, parent)
+    _ball(Vector3(0, 1.59, -0.07), 0.255, Color("#51352d"), parent)
+    for x in [-0.11, 0.11]:
+        _ball(Vector3(x, 1.44, 0.238), 0.037, Color("#29343d"), parent)
+        _ball(Vector3(x - 0.01, 1.455, 0.267), 0.012, Color("#ffffff"), parent)
+        _block(Vector3(x*1.4, 0.25, 0), Vector3(0.16, 0.52, 0.18), Color("#46516d"), parent)
+        _block(Vector3(x*1.4, 0.04, 0.09), Vector3(0.23, 0.1, 0.33), Color("#47352e"), parent)
+        _block(Vector3(x*2.7, 0.88, 0), Vector3(0.14, 0.48, 0.16), skin, parent)
+    _block(Vector3(0, 1.29, 0.263), Vector3(0.14, 0.028, 0.025), Color("#ad665d"), parent)
+    _block(Vector3(0, 0.91, 0.195), Vector3(0.13, 0.13, 0.025), Color("#f6f0e6"), parent)
 
 func _process(delta: float) -> void:
     clock += delta
