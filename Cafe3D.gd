@@ -76,6 +76,7 @@ func _ready() -> void:
             _block(Vector3(x, 0.3, z), Vector3(0.55, 0.6, 0.55), Color("#bc7651"))
             for j in range(5):
                 _ball(Vector3(x + sin(float(j)*1.3)*0.22, 0.75 + float(j%2)*0.18, z + cos(float(j)*1.3)*0.22), 0.24, Color("#4b985e"))
+    _visual_upgrade()
     _hud()
     for i in range(GUEST_NAMES.size()):
         var person := Node3D.new()
@@ -158,7 +159,7 @@ func current_camera(camera: Camera3D) -> void:
 func _material(color: Color) -> StandardMaterial3D:
     var material := StandardMaterial3D.new()
     material.albedo_color = color
-    material.roughness = 0.72
+    material.roughness = 0.65
     return material
 
 func _block(pos: Vector3, scale_size: Vector3, color: Color, parent: Node3D = self) -> void:
@@ -175,6 +176,8 @@ func _ball(pos: Vector3, radius: float, color: Color, parent: Node3D = self) -> 
     var sphere := SphereMesh.new()
     sphere.radius = radius
     sphere.height = radius*2.0
+    sphere.radial_segments = 16
+    sphere.rings = 8
     mesh.mesh = sphere
     mesh.material_override = _material(color)
     mesh.position = pos
@@ -183,6 +186,9 @@ func _ball(pos: Vector3, radius: float, color: Color, parent: Node3D = self) -> 
 func _table(p: Vector3) -> void:
     _block(p + Vector3(0, 0.46, 0), Vector3(0.2, 0.9, 0.2), Color("#9b6547"))
     _block(p + Vector3(0, 0.94, 0), Vector3(1.55, 0.16, 0.88), Color("#9c2637"))
+    _block(p + Vector3(0, 1.03, 0), Vector3(0.42, 0.025, 0.78), Color("#f5d9a3"))
+    for dx in [-0.48, 0.48]:
+        _ball(p + Vector3(dx, 1.04, 0), 0.12, Color("#fff5e4"))
     for side in [-1, 1]:
         _block(p + Vector3(0, 0.48, side*0.9), Vector3(0.85, 0.13, 0.7), Color("#e5e3df"))
         _block(p + Vector3(0, 0.85, side*1.2), Vector3(0.85, 0.8, 0.15), Color("#a32737"))
@@ -207,10 +213,14 @@ func _pizza_oven(p: Vector3) -> void:
 func _person(parent: Node3D, shirt: Color) -> void:
     # Personagens originais com corpo, rosto, cabelo e roupas em relevo.
     var skin := [Color("#eebd92"), Color("#b77d55"), Color("#f4d1ad"), Color("#86543c")][visitors.size()%4]
-    _block(Vector3(0, 0.85, 0), Vector3(0.52, 0.65, 0.36), shirt, parent)
+    _ball(Vector3(0, 0.85, 0), 0.30, shirt, parent)
+    _block(Vector3(0, 0.72, 0), Vector3(0.45, 0.28, 0.34), shirt, parent)
     _block(Vector3(0, 0.52, 0), Vector3(0.49, 0.17, 0.35), Color("#f3e9db"), parent)
     _ball(Vector3(0, 1.42, 0), 0.27, skin, parent)
-    _ball(Vector3(0, 1.59, -0.07), 0.255, Color("#51352d"), parent)
+    var hair := [Color("#51352d"), Color("#26212b"), Color("#a56c36"), Color("#733d2c")][visitors.size()%4]
+    _ball(Vector3(0, 1.59, -0.07), 0.255, hair, parent)
+    for j in range(3):
+        _ball(Vector3(-0.13 + float(j)*0.13, 1.62, 0.13), 0.105, hair, parent)
     for x in [-0.11, 0.11]:
         _ball(Vector3(x, 1.44, 0.238), 0.037, Color("#29343d"), parent)
         _ball(Vector3(x - 0.01, 1.455, 0.267), 0.012, Color("#ffffff"), parent)
@@ -233,3 +243,23 @@ func _process(delta: float) -> void:
         visitor.rotation.y = sin(clock*0.5 + float(i)) * 0.2
     for i in range(animated_food.size()):
         animated_food[i].position.y = 1.36 + sin(clock*1.4 + float(i))*0.015
+
+func _visual_upgrade() -> void:
+    # Molduras, rodapes, luminarias e equipamentos de cozinha.
+    for x in [-4.5, -1.5, 1.5, 4.5]:
+        for dx in [-0.73, 0.73]:
+            _block(Vector3(x+dx, 1.85, -5.24), Vector3(0.09, 1.32, 0.10), Color("#e9c38a"))
+        _block(Vector3(x, 1.22, -5.20), Vector3(1.55, 0.10, 0.23), Color("#e9c38a"))
+        _block(Vector3(x, 1.85, -5.19), Vector3(0.055, 1.15, 0.06), Color("#f2e8d3"))
+    for x in [-3.0, 0.0, 3.0]:
+        _block(Vector3(x, 3.15, 0), Vector3(0.045, 0.8, 0.045), Color("#65584a"))
+        _ball(Vector3(x, 2.65, 0), 0.24, Color("#ffdca0"))
+    _block(Vector3(-5.65, 1.0, -3.3), Vector3(0.85, 2.0, 0.8), Color("#dce8e9"))
+    _block(Vector3(-5.65, 1.35, -2.88), Vector3(0.65, 0.035, 0.035), Color("#667b84"))
+    _block(Vector3(-5.4, 0.9, -2.87), Vector3(0.06, 0.34, 0.06), Color("#667b84"))
+    for i in range(4):
+        var x := -5.1 + float(i)*1.45
+        _block(Vector3(x, 0.65, -3.91), Vector3(0.85, 0.48, 0.035), Color("#34424b"))
+        _block(Vector3(x, 0.95, -3.87), Vector3(0.65, 0.06, 0.07), Color("#9baab1"))
+        for j in range(3):
+            _ball(Vector3(x-0.30+float(j)*0.30, 1.05, -3.89), 0.055, Color("#e2bb77"))
