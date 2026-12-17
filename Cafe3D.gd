@@ -15,11 +15,11 @@ var guest_index := 0
 func _ready() -> void:
     var camera := Camera3D.new()
     camera.position = Vector3(12, 15, 17)
-    camera.look_at(Vector3(0, 0, 0))
     camera.projection = Camera3D.PROJECTION_ORTHOGONAL
     camera.size = 19.0
     view_camera = camera
     current_camera(camera)
+    camera.look_at(Vector3.ZERO)
     var sun := DirectionalLight3D.new()
     sun.rotation_degrees = Vector3(-55, -35, 0)
     sun.light_energy = 1.5
@@ -70,6 +70,12 @@ func _ready() -> void:
         platter.position = Vector3(1.4 + i*1.1, 1.36, -3.6)
         _dish(platter, i)
         animated_food.append(platter)
+    _block(Vector3(0, 0.55, -2.9), Vector3(5.8, 1.1, 0.18), Color("#c39868"))
+    for x in [-5.8, 5.8]:
+        for z in [-2.0, 4.5]:
+            _block(Vector3(x, 0.3, z), Vector3(0.55, 0.6, 0.55), Color("#bc7651"))
+            for j in range(5):
+                _ball(Vector3(x + sin(float(j)*1.3)*0.22, 0.75 + float(j%2)*0.18, z + cos(float(j)*1.3)*0.22), 0.24, Color("#4b985e"))
     _hud()
     for i in range(GUEST_NAMES.size()):
         var person := Node3D.new()
@@ -119,6 +125,10 @@ func _hud() -> void:
     rotate.text = "Girar camera"
     rotate.pressed.connect(_rotate_camera)
     row.add_child(rotate)
+    var zoom := Button.new()
+    zoom.text = "Zoom"
+    zoom.pressed.connect(func(): view_camera.size = 12.0 if view_camera.size > 15.0 else 19.0)
+    row.add_child(zoom)
     var next_guest := Button.new()
     next_guest.text = "Proximo visitante"
     next_guest.pressed.connect(_next_guest)
@@ -196,7 +206,7 @@ func _pizza_oven(p: Vector3) -> void:
 
 func _person(parent: Node3D, shirt: Color) -> void:
     # Personagens originais com corpo, rosto, cabelo e roupas em relevo.
-    var skin := Color("#eebd92")
+    var skin := [Color("#eebd92"), Color("#b77d55"), Color("#f4d1ad"), Color("#86543c")][visitors.size()%4]
     _block(Vector3(0, 0.85, 0), Vector3(0.52, 0.65, 0.36), shirt, parent)
     _block(Vector3(0, 0.52, 0), Vector3(0.49, 0.17, 0.35), Color("#f3e9db"), parent)
     _ball(Vector3(0, 1.42, 0), 0.27, skin, parent)
@@ -207,6 +217,10 @@ func _person(parent: Node3D, shirt: Color) -> void:
         _block(Vector3(x*1.4, 0.25, 0), Vector3(0.16, 0.52, 0.18), Color("#46516d"), parent)
         _block(Vector3(x*1.4, 0.04, 0.09), Vector3(0.23, 0.1, 0.33), Color("#47352e"), parent)
         _block(Vector3(x*2.7, 0.88, 0), Vector3(0.14, 0.48, 0.16), skin, parent)
+    _ball(Vector3(0, 1.37, 0.26), 0.045, skin, parent)
+    for x in [-0.11, 0.11]:
+        _block(Vector3(x, 1.51, 0.23), Vector3(0.085, 0.023, 0.025), Color("#51352d"), parent)
+        _ball(Vector3(x*2.4, 1.4, 0), 0.065, skin, parent)
     _block(Vector3(0, 1.29, 0.263), Vector3(0.14, 0.028, 0.025), Color("#ad665d"), parent)
     _block(Vector3(0, 0.91, 0.195), Vector3(0.13, 0.13, 0.025), Color("#f6f0e6"), parent)
 
