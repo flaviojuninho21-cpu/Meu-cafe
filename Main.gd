@@ -17,6 +17,9 @@ const RECIPES := [
     {"name":"Lasanha", "cost":85, "seconds":55, "reward":190, "xp":32},
     {"name":"Batata frita", "cost":25, "seconds":18, "reward":60, "xp":9}
 ]
+var energy := 100
+var ingredients := 30
+var energy_clock := 0.0
 var coins := 350
 var xp := 0
 var portions := 0
@@ -62,6 +65,10 @@ func _ready() -> void:
     decorate.text = "DECORAÇÃO  |  Trocar piso e mesas"
     decorate.pressed.connect(_change_decor)
     column.add_child(decorate)
+    var supply := Button.new()
+    supply.text = "Comprar 20 ingredientes | 40 moedas"
+    supply.pressed.connect(_buy_supply)
+    column.add_child(supply)
     _create_catalog(layer)
     var preview_3d := Button.new()
     preview_3d.text = "VER RESTAURANTE 3D"
@@ -84,6 +91,12 @@ func _ready() -> void:
     _refresh()
 
 func _process(delta: float) -> void:
+    energy_clock += delta
+    if energy_clock >= 12.0:
+        energy_clock = 0.0
+        if energy < 100:
+            energy += 1
+            _save()
     animation_clock += delta
     customer_clock += delta
     if customer_clock >= 4.0:
@@ -105,6 +118,11 @@ func _stove(index: int) -> void:
         if coins < int(recipe["cost"]):
             notice = "Moedas insuficientes!"
             return
+        if energy < 5 or ingredients < 2:
+            notice = "Faltam energia ou ingredientes!"
+            return
+        energy -= 5
+        ingredients -= 2
         coins -= int(recipe["cost"])
         stove_recipe[index] = selected
         stove_end[index] = now + int(recipe["seconds"])
@@ -135,8 +153,8 @@ func _buy_table() -> void:
     _refresh()
 
 func _change_decor() -> void:
-    decor_style = (decor_style + 1) % 2
-    notice = "Estilo: salão clássico" if decor_style == 0 else "Estilo: cafeteria de madeira"
+    decor_style = (decor_style + 1) % 3
+    notice = ["Estilo: salão clássico", "Estilo: cafeteria de madeira", "Estilo: mármore"][decor_style]
     _save()
     _refresh()
 
@@ -175,6 +193,7 @@ func _choose_recipe(i: int) -> void:
 
 func _refresh() -> void:
     hud.text = "MEU CAFÉ  |  Nível %d\nMoedas: %d   XP: %d   Pratos: %d\nMesas: %d" % [1 + xp / 100, coins, xp, portions, tables]
+    hud.text += "\nEnergia: %d/100 | Estoque: %d" % [energy, ingredients]
     var now := int(Time.get_unix_time_from_system())
     for i in range(4):
         if stove_end[i] == 0:
@@ -244,6 +263,8 @@ func _draw() -> void:
         for y in range(9):
             var p := Vector2(638 + (x-y)*W/2, 72 + (x+y)*H/2)
             var base := (Color("#f8f8f4") if (x+y)%2==0 else Color("#e0e2df")) if decor_style == 0 else (Color("#c78c58") if (x+y)%2==0 else Color("#b67c4c"))
+            if decor_style == 2:
+                base = Color("#e7e5f2") if (x+y)%2==0 else Color("#b8c1d0")
             _diamond(p, base)
             draw_line(p + Vector2(-W/2, 0), p + Vector2(0, H/2), Color("#cba57c"), 1)
             draw_line(p + Vector2(0, H/2), p + Vector2(W/2, 0), Color("#fff4d9"), 1)
@@ -292,7 +313,7 @@ func _draw() -> void:
 
 func _save() -> void:
     var c := ConfigFile.new()
-    for key in ["coins","xp","portions","tables","selected","stove_end","stove_recipe","decor_style","recipe_mastery"]:
+    for key in ["coins","xp","portions","tables","selected","stove_end","stove_recipe","decor_style","recipe_mastery","energy","ingredients"]:
         c.set_value("game",key,get(key))
     c.save("user://meu_cafe.cfg")
 
@@ -300,12 +321,14 @@ func _load() -> void:
     var c := ConfigFile.new()
     if c.load("user://meu_cafe.cfg") != OK:
         return
+    energy = clampi(int(c.get_value("game","energy",100)),0,100)
+    ingredients = maxi(0,int(c.get_value("game","ingredients",30)))
     coins = int(c.get_value("game","coins",350))
     xp = int(c.get_value("game","xp",0))
     portions = int(c.get_value("game","portions",0))
     tables = clampi(int(c.get_value("game","tables",3)),3,8)
     selected = clampi(int(c.get_value("game","selected",0)),0,RECIPES.size()-1)
-    decor_style = clampi(int(c.get_value("game","decor_style",0)),0,1)
+    decor_style = clampi(int(c.get_value("game","decor_style",0)),0,2)
     var saved_mastery: Array = c.get_value("game","recipe_mastery",[0,0,0,0,0,0,0,0])
     for i in range(mini(saved_mastery.size(), RECIPES.size())):
         recipe_mastery[i] = int(saved_mastery[i])
@@ -315,3 +338,13 @@ func _load() -> void:
         stove_end[i] = int(ends[i])
     for i in range(mini(indexes.size(), stove_recipe.size())):
         stove_recipe[i] = clampi(int(indexes[i]), 0, RECIPES.size()-1)
+
+func _buy_supply() -> void:
+    if coins < 40:
+        notice = "Moedas insuficientes para estoque."
+        return
+    coins -= 40
+    ingredients += 20
+    notice = "Estoque abastecido!"
+    _save()
+    _refresh()
