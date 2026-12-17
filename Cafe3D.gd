@@ -5,13 +5,20 @@ extends Node3D
 var clock := 0.0
 var visitors: Array[Node3D] = []
 var animated_food: Array[Node3D] = []
+const GUEST_NAMES := ["Cat", "Miguel", "Noah", "Silvana", "Beto", "Wellington", "Mayara", "Iago"]
+var wall_nodes: Array[Node3D] = []
+var camera_angle := 0
+var view_camera: Camera3D
+var guest_label: Label
+var guest_index := 0
 
 func _ready() -> void:
     var camera := Camera3D.new()
     camera.position = Vector3(12, 15, 17)
     camera.look_at(Vector3(0, 0, 0))
     camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-    camera.size = 17.0
+    camera.size = 19.0
+    view_camera = camera
     current_camera(camera)
     var sun := DirectionalLight3D.new()
     sun.rotation_degrees = Vector3(-55, -35, 0)
@@ -33,6 +40,15 @@ func _ready() -> void:
             _block(Vector3(x - 6, 0.01, z - 5), Vector3(0.98, 0.04, 0.98), Color("#f6f5ef") if (x+z)%2==0 else Color("#dedbd5"))
     _block(Vector3(0, 1.5, -5.5), Vector3(13, 3, 0.2), Color("#315b4c"))
     _block(Vector3(-6.5, 1.5, 0), Vector3(0.2, 3, 11), Color("#315b4c"))
+    var right_wall := Node3D.new()
+    add_child(right_wall)
+    wall_nodes.append(right_wall)
+    _block(Vector3(6.5, 1.5, -3.2), Vector3(0.2, 3, 4.6), Color("#315b4c"), right_wall)
+    _block(Vector3(6.5, 1.5, 3.2), Vector3(0.2, 3, 4.6), Color("#315b4c"), right_wall)
+    _block(Vector3(6.5, 2.65, 0), Vector3(0.2, 0.7, 1.9), Color("#315b4c"), right_wall)
+    _block(Vector3(6.55, 1.05, 0), Vector3(0.14, 2.1, 1.5), Color("#ab754a"), right_wall)
+    _ball(Vector3(6.68, 1.1, 0.45), 0.08, Color("#e4bc67"), right_wall)
+    _block(Vector3(0, 0.28, -5.34), Vector3(12.8, 0.18, 0.12), Color("#e0b76e"))
     for x in [-4.5, -1.5, 1.5, 4.5]:
         _block(Vector3(x, 2.5, -5.35), Vector3(1.6, 0.15, 0.1), Color("#d4ac63"))
         _block(Vector3(x, 1.8, -5.35), Vector3(1.35, 1.1, 0.12), Color("#9ccbd0"))
@@ -55,11 +71,11 @@ func _ready() -> void:
         _dish(platter, i)
         animated_food.append(platter)
     _hud()
-    for i in range(5):
+    for i in range(GUEST_NAMES.size()):
         var person := Node3D.new()
         add_child(person)
-        person.position = Vector3(-4 + i*1.8, 0, 2.3)
-        _person(person, [Color("#ef8595"), Color("#83b7ed"), Color("#b99ae9"), Color("#e2b65e"), Color("#86bd9b")][i])
+        person.position = Vector3(-5.0 + float(i % 4)*3.1, 0, 1.4 + float(i / 4)*2.0)
+        _person(person, [Color("#ef8595"), Color("#83b7ed"), Color("#b99ae9"), Color("#e2b65e"), Color("#86bd9b"), Color("#f4a17b"), Color("#9ec7de"), Color("#b6a2e1")][i])
         visitors.append(person)
 
 func _dish(parent: Node3D, kind: int) -> void:
@@ -95,6 +111,35 @@ func _hud() -> void:
     var title := Label.new()
     title.text = "  MEU CAFÉ 3D • Prévia dos modelos e alimentos"
     row.add_child(title)
+    var walls := Button.new()
+    walls.text = "Mostrar/ocultar parede"
+    walls.pressed.connect(_toggle_walls)
+    row.add_child(walls)
+    var rotate := Button.new()
+    rotate.text = "Girar camera"
+    rotate.pressed.connect(_rotate_camera)
+    row.add_child(rotate)
+    var next_guest := Button.new()
+    next_guest.text = "Proximo visitante"
+    next_guest.pressed.connect(_next_guest)
+    row.add_child(next_guest)
+    guest_label = Label.new()
+    guest_label.text = "  Visitante: " + GUEST_NAMES[guest_index]
+    row.add_child(guest_label)
+
+func _toggle_walls() -> void:
+    for wall in wall_nodes:
+        wall.visible = not wall.visible
+
+func _rotate_camera() -> void:
+    camera_angle = (camera_angle + 1) % 4
+    var a := deg_to_rad(45.0 + float(camera_angle) * 90.0)
+    view_camera.position = Vector3(sin(a)*20.0, 17.0, cos(a)*20.0)
+    view_camera.look_at(Vector3(0, 0, 0))
+
+func _next_guest() -> void:
+    guest_index = (guest_index + 1) % GUEST_NAMES.size()
+    guest_label.text = "  Visitante: " + GUEST_NAMES[guest_index]
 
 func current_camera(camera: Camera3D) -> void:
     add_child(camera)
@@ -169,7 +214,7 @@ func _process(delta: float) -> void:
     clock += delta
     for i in range(visitors.size()):
         var visitor := visitors[i]
-        visitor.position.x = -4.0 + float(i)*1.8 + sin(clock*0.7 + float(i))*0.3
+        visitor.position.x = -5.0 + float(i % 4)*3.1 + sin(clock*0.7 + float(i))*0.3
         visitor.position.y = abs(sin(clock*3.0 + float(i))) * 0.045
         visitor.rotation.y = sin(clock*0.5 + float(i)) * 0.2
     for i in range(animated_food.size()):
